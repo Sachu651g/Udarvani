@@ -565,4 +565,55 @@ describe('Udarwani V3 — Multilingual AI, Billing & Financial Integrity', () =>
       expect(res3.draft.items[0]).toEqual({ name: 'Atta', quantity: 5, unit: 'kg' });
     }
   });
+
+  it('Handles English, Kannada, and Marathi multi-item quantities accurately', () => {
+    const state = setupShop();
+    const enRes = processVoiceDeterministic('Ramesh took five kg rice and two litre milk', {
+      language: 'English',
+      customers: state.customers,
+      products: state.products,
+      transactions: state.transactions,
+      pending: null,
+      clarification: null,
+      todayCreditPaise: 0,
+      todayPaidPaise: 0,
+    });
+    expect(enRes.type).toBe('BILLING_DRAFT');
+    if (enRes.type === 'BILLING_DRAFT') {
+      expect(enRes.draft.items[0]).toEqual({ name: 'Chawal', quantity: 5, unit: 'kg' });
+      expect(enRes.draft.items[1]).toEqual({ name: 'Doodh', quantity: 2, unit: 'litre' });
+    }
+
+    const knRes = processVoiceDeterministic('ರಮೇಶ್ ಐದು ಕೆಜಿ ಅಕ್ಕಿ ಮತ್ತು ಎರಡು ಲೀಟರ್ ಎಣ್ಣೆ ತಗೊಂಡ', {
+      language: 'Kannada',
+      customers: state.customers,
+      products: state.products,
+      transactions: state.transactions,
+      pending: null,
+      clarification: null,
+      todayCreditPaise: 0,
+      todayPaidPaise: 0,
+    });
+    expect(knRes.type).toBe('BILLING_DRAFT');
+    if (knRes.type === 'BILLING_DRAFT') {
+      expect(knRes.draft.items[0]).toEqual({ name: 'Chawal', quantity: 5, unit: 'kg' });
+      expect(knRes.draft.items[1]).toEqual({ name: 'Tel', quantity: 2, unit: 'litre' });
+    }
+
+    const mrRes = processVoiceDeterministic('रमेश ने तीन किलो साखर आणि पाच किलो तांदूळ घेतले', {
+      language: 'Marathi',
+      customers: state.customers,
+      products: state.products,
+      transactions: state.transactions,
+      pending: null,
+      clarification: null,
+      todayCreditPaise: 0,
+      todayPaidPaise: 0,
+    });
+    expect(mrRes.type).toBe('BILLING_DRAFT');
+    if (mrRes.type === 'BILLING_DRAFT') {
+      expect(mrRes.draft.items[0]).toEqual({ name: 'Cheeni', quantity: 3, unit: 'kg' });
+      expect(mrRes.draft.items[1]).toEqual({ name: 'Chawal', quantity: 5, unit: 'kg' });
+    }
+  });
 });
