@@ -315,6 +315,23 @@ export function BillingView({
   const hasMissingPrices = items.some((i) => i.priceMissing || i.unitPricePaise <= 0);
 
   const handleSaveAndGenerate = () => {
+    if (items.length === 0) {
+      onNotify('Add at least one item to generate an invoice.');
+      return;
+    }
+    if (hasMissingPrices) {
+      onNotify('Please enter a valid unit price (₹) for every item.');
+      return;
+    }
+    if (!customerName.trim()) {
+      onNotify('Please select or enter a customer name in Step 1.');
+      return;
+    }
+    if (!phoneValidation.valid) {
+      onNotify(phoneValidation.error || 'Enter a valid 10-digit Indian mobile number in Step 1.');
+      return;
+    }
+
     const inv = onCommitBill({
       customerId: selectedCustomer?.id,
       customerName,
@@ -726,11 +743,22 @@ export function BillingView({
                 </div>
               )}
 
+              {(!customerName.trim() || !phoneValidation.valid || items.length === 0 || hasMissingPrices) && (
+                <div style={{ marginTop: 10, fontSize: 11, color: '#b76d22', fontWeight: 600 }}>
+                  {!customerName.trim()
+                    ? 'Required: Select or enter customer name (Step 1)'
+                    : !phoneValidation.valid
+                      ? 'Required: Enter 10-digit Indian mobile number (Step 1)'
+                      : items.length === 0
+                        ? 'Required: Add at least 1 item (Step 2)'
+                        : 'Required: Enter unit price for all items'}
+                </div>
+              )}
+
               <button
                 type="button"
                 className="primary-btn large-touch"
-                style={{ width: '100%', marginTop: 16 }}
-                disabled={items.length === 0 || hasMissingPrices || !customerName.trim() || !phoneValidation.valid}
+                style={{ width: '100%', marginTop: 12 }}
                 onClick={handleSaveAndGenerate}
               >
                 <CheckCircle2 size={16} /> Save & Generate Invoice
