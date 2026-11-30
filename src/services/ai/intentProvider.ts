@@ -134,10 +134,15 @@ export function processVoiceDeterministic(
     return classifyAndProcessVoice(normalized, ctx);
   }
 
-  // 2. Check for multi-item BILLING command (e.g. "Ramesh ne do kilo chawal, ek kilo cheeni aur ek litre tel liya")
+  // 2. Check for multi-item BILLING command (e.g. "Ramesh ne do kilo chawal, ek kilo cheeni aur ek litre tel liya" or "Ram took 5k aata")
   const billItems = extractBillItemsFromText(rawTranscript);
-  if (billItems.length >= 2 || (billItems.length === 1 && /\b(kilo|kg|litre|liter|gram|pack|dozen)\b|किलो|लीटर|ಕೆಜಿ/i.test(normalized))) {
-    // Only treat as billing if there is no explicit "udhaar liya" rupee amount without items, or if items >= 2
+  const hasExplicitRupeeWords = /\b(rupaye|rupees|rs|inr|udhaar|udhar|credit|paid|payment)\b|रुपये|रुपए|उधार|ರೂಪಾಯಿ/i.test(normalized);
+  if (
+    billItems.length >= 2 ||
+    (billItems.length === 1 &&
+      (/\b(\d+\s*k|kilo|kg|litre|liter|gram|pack|dozen)\b|किलो|लीटर|ಕೆಜಿ/i.test(normalized) ||
+        !hasExplicitRupeeWords))
+  ) {
     return resolveBillingCustomer(normalized, billItems, ctx);
   }
 

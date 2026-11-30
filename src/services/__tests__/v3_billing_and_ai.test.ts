@@ -517,4 +517,52 @@ describe('Udarwani V3 — Multilingual AI, Billing & Financial Integrity', () =>
       expect(res.draft.items[1]).toEqual({ name: 'Doodh', quantity: 1, unit: 'litre' });
     }
   });
+
+  it('Handles glued "5k aata" and Hindi "paach / पाँच" quantities accurately', () => {
+    const state = setupShop();
+    const res1 = processVoiceDeterministic('Ram took 5k aata', {
+      language: 'English',
+      customers: state.customers,
+      products: state.products,
+      transactions: state.transactions,
+      pending: null,
+      clarification: null,
+      todayCreditPaise: 0,
+      todayPaidPaise: 0,
+    });
+    expect(res1.type).toBe('BILLING_DRAFT');
+    if (res1.type === 'BILLING_DRAFT') {
+      expect(res1.draft.items[0]).toEqual({ name: 'Atta', quantity: 5, unit: 'kg' });
+    }
+
+    const res2 = processVoiceDeterministic('Ram ne paach kilo atta liya', {
+      language: 'Hindi',
+      customers: state.customers,
+      products: state.products,
+      transactions: state.transactions,
+      pending: null,
+      clarification: null,
+      todayCreditPaise: 0,
+      todayPaidPaise: 0,
+    });
+    expect(res2.type).toBe('BILLING_DRAFT');
+    if (res2.type === 'BILLING_DRAFT') {
+      expect(res2.draft.items[0]).toEqual({ name: 'Atta', quantity: 5, unit: 'kg' });
+    }
+
+    const res3 = processVoiceDeterministic('राम ने पाँच किलो आटा लिया', {
+      language: 'Hindi',
+      customers: state.customers,
+      products: state.products,
+      transactions: state.transactions,
+      pending: null,
+      clarification: null,
+      todayCreditPaise: 0,
+      todayPaidPaise: 0,
+    });
+    expect(res3.type).toBe('BILLING_DRAFT');
+    if (res3.type === 'BILLING_DRAFT') {
+      expect(res3.draft.items[0]).toEqual({ name: 'Atta', quantity: 5, unit: 'kg' });
+    }
+  });
 });

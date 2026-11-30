@@ -3,6 +3,7 @@ import { parseDueDateFromText } from '../../utils/date';
 import { extractRupeesAmount, normalizeMultilingualTranscript, parseMultilingualNumberToken } from './transcriptNormalizer';
 
 const UNIT_ALIASES: Record<string, string> = {
+  k: 'kg',
   kg: 'kg',
   kilo: 'kg',
   kilogram: 'kg',
@@ -54,8 +55,13 @@ const ITEM_LEXICON: Array<{ pattern: RegExp; canonical: string; defaultUnit: str
  * "Ramesh ne do kilo chawal, ek kilo cheeni aur ek litre tel liya"
  */
 export function extractBillItemsFromText(rawText: string): ExtractedBillItem[] {
+  // Separate glued number+unit like "5k", "5kg", "2l", "500g" -> "5 k", "5 kg"
+  const spacedUnits = rawText.replace(
+    /(\d+(?:\.\d+)?)\s*(kg|kilo|k|gm|g|ltr|litre|liter|l|ml|pcs|pc|pack)\b/gi,
+    '$1 $2',
+  );
   // Split on commas and conjunctions BEFORE normalizeTranscript strips punctuation
-  const clauses = rawText
+  const clauses = spacedUnits
     .split(/,|\b(?:aur|and|plus|with|mattu|ani)\b|और|ಮತ್ತು|आणि/i)
     .map((c) => normalizeMultilingualTranscript(c))
     .filter(Boolean);
@@ -66,9 +72,9 @@ export function extractBillItemsFromText(rawText: string): ExtractedBillItem[] {
     const matchedItem = ITEM_LEXICON.find((entry) => entry.pattern.test(clause));
     if (!matchedItem) continue;
 
-    // Look for `<qty> <unit>` in the clause
+    // Look for `<qty> <unit>` in the clause (preserve \p{M} combining marks for Indic matras/chandrabindu)
     const tokens = clause
-      .replace(/[^\p{L}\p{N}.]+/gu, ' ')
+      .replace(/[^\p{L}\p{M}\p{N}.]+/gu, ' ')
       .trim()
       .split(/\s+/);
 
