@@ -47,3 +47,12 @@ Overview, dedicated Voice Assistant, Customers, Hisaab Ledger, Credit Advisor, R
 - UPI details are demo placeholders and must be replaced before any real use.
 - Voice-call reminders are playback simulations, not real phone calls.
 - This is a hackathon prototype, not a production financial service. Verify every transaction before relying on records.
+
+## One-Command Docker Startup
+
+```bash
+docker compose up --build
+```
+
+- **Frontend:** http://localhost:5174
+- **AI Backend (FastAPI):** http://localhost:8000/docs

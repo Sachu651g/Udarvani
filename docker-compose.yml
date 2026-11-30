@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8000:8000"
+    environment:
+      - UDARWANI_OLLAMA_URL=${UDARWANI_OLLAMA_URL:-http://host.docker.internal:11434}
+      - UDARWANI_LLM_MODEL=${UDARWANI_LLM_MODEL:-qwen2.5:1.5b}
+    volumes:
+      - whisper_models:/app/backend/models
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "5174:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  whisper_models:
