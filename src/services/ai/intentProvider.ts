@@ -203,10 +203,21 @@ export async function processVoiceWithAI(
 }> {
   const detected = detectLanguageFromTranscript(rawTranscript, ctx.language);
 
-  // Fast path for active confirmation/clarification or offline mode
+  // 1. Run deterministic multilingual engine first (< 1ms) for instant, reliable execution
+  const detAction = processVoiceDeterministic(rawTranscript, ctx);
+  if (detAction.type !== 'RETRY') {
+    return {
+      action: detAction,
+      detectedLanguage: detected.language,
+      usedLLM: false,
+      modelName: 'Deterministic Multilingual Engine',
+    };
+  }
+
+  // 2. Only invoke local Qwen2.5-1.5B if deterministic engine couldn't classify the phrasing
   if (ctx.pending || ctx.clarification || !ctx.useLocalLLM || !ctx.aiBackendUrl) {
     return {
-      action: processVoiceDeterministic(rawTranscript, ctx),
+      action: detAction,
       detectedLanguage: detected.language,
       usedLLM: false,
       modelName: 'Deterministic Multilingual Engine',
@@ -223,7 +234,7 @@ export async function processVoiceWithAI(
 
   if (!llmResp.ok) {
     return {
-      action: processVoiceDeterministic(rawTranscript, ctx),
+      action: detAction,
       detectedLanguage: detected.language,
       usedLLM: false,
       modelName: 'Deterministic Fallback',
@@ -248,18 +259,6 @@ export async function processVoiceWithAI(
   if (parsed.intent === 'BILLING' && parsed.items.length > 0) {
     return {
       action: resolveBillingCustomer(rawTranscript, parsed.items, ctx, parsed.customerName),
-      detectedLanguage: parsed.detectedLanguage || detected.language,
-      usedLLM: true,
-      modelName: llmResp.model,
-    };
-  }
-
-  // For NEW_CREDIT / PAYMENT / BALANCE / ADVISOR, cross-verify with deterministic engine
-  // so strict customer identity, ambiguity, and integer paise rules are never bypassed.
-  const detAction = processVoiceDeterministic(rawTranscript, ctx);
-  if (detAction.type !== 'RETRY') {
-    return {
-      action: detAction,
       detectedLanguage: parsed.detectedLanguage || detected.language,
       usedLLM: true,
       modelName: llmResp.model,
